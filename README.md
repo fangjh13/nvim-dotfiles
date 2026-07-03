@@ -63,6 +63,46 @@ NOTE: clangd need manual install in aarch64 platform, mason not support it yet.
 - [bashls](https://github.com/bash-lsp/bash-language-server)
 - [shellcheck](https://github.com/koalaman/shellcheck)
 
+### SQL
+
+- [Tree-sitter SQL](https://github.com/tree-sitter-grammars/tree-sitter-sql) syntax highlighting
+- [SQLFluff](https://docs.sqlfluff.com/) formatter and linter
+
+SQL files do not use a SQL LSP in this config. SQLFluff is installed by Mason and is used through:
+
+- `conform.nvim` for format-on-save
+- `nvim-lint` for diagnostics on `BufWritePost`, `BufReadPost`, and `InsertLeave`
+
+Open a `*.sql` file and save it with `:w` to format it automatically. Use `:LspFormatToggle` to toggle format-on-save.
+
+SQLFluff lint diagnostics appear in the normal Neovim diagnostic UI. If they are too noisy, use `:SqlfluffLintToggle` to disable.
+
+Standalone SQL files fall back to the `ansi` dialect configured in `lua/config/sqlfluff.lua`. For real projects, add a SQLFluff config file near your SQL files so the correct dialect and rules are used. Example `.sqlfluff`:
+
+```ini
+[sqlfluff]
+dialect = postgres
+
+[sqlfluff:indentation]
+tab_space_size = 2
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+```
+
+Equivalent `pyproject.toml` example:
+
+```toml
+[tool.sqlfluff.core]
+dialect = "postgres"
+
+[tool.sqlfluff.indentation]
+tab_space_size = 2
+
+[tool.sqlfluff.rules.capitalisation.keywords]
+capitalisation_policy = "lower"
+```
+
 ### HTML
 
 - [superhtml](https://github.com/kristoff-it/superhtml) HTML5 validator, formatter, and LSP

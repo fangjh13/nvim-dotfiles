@@ -1,6 +1,7 @@
 return {
   "mfussenegger/nvim-lint",
   event = { "BufReadPre", "BufNewFile" },
+  cmd = { "SqlfluffLintToggle" },
   opts = {
     -- Event to trigger linters
     events = { "BufWritePost", "BufReadPost", "InsertLeave" },
@@ -16,6 +17,25 @@ return {
     -- or add custom linters.
     ---@type table<string,table>
     linters = {
+      -- SQLFluff diagnostics run on BufWritePost, BufReadPost, and InsertLeave.
+      -- Toggle them with `:SqlfluffLintToggle` without changing SQL format-on-save.
+      -- The filename is passed for config discovery; dialect falls back to `ansi`
+      -- only when no SQLFluff project config is found.
+      sqlfluff = {
+        args = {
+          "lint",
+          "--format=json",
+          "--nocolor",
+          "--stdin-filename",
+          function()
+            return require("config.sqlfluff").stdin_filename()
+          end,
+          "-",
+          function()
+            return require("config.sqlfluff").default_dialect_arg()
+          end,
+        },
+      },
       -- -- Example of using selene only when a selene.toml file is present
       -- selene = {
       --   -- `condition` is another LazyVim extension that allows you to
@@ -30,6 +50,8 @@ return {
     local M = {}
 
     local lint = require "lint"
+    local sqlfluff = require "config.sqlfluff"
+    local utils = require "utils"
     for name, linter in pairs(opts.linters) do
       if type(linter) == "table" and type(lint.linters[name]) == "table" then
         lint.linters[name] = vim.tbl_deep_extend("force", lint.linters[name], linter)
@@ -76,9 +98,13 @@ return {
       local ctx = { filename = vim.api.nvim_buf_get_name(0) }
       ctx.dirname = vim.fn.fnamemodify(ctx.filename, ":h")
       names = vim.tbl_filter(function(name)
+        if name == "sqlfluff" and not sqlfluff.lint_enabled() then
+          return false
+        end
+
         local linter = lint.linters[name]
         if not linter then
-          vim.notify("[nvim-lint] Linter not found: " .. name)
+          utils.warn("Linter not found: " .. name, "nvim-lint")
         end
         return linter and not (type(linter) == "table" and linter.condition and not linter.condition(ctx))
       end, names)
@@ -88,6 +114,8 @@ return {
         lint.try_lint(names)
       end
     end
+
+    sqlfluff.setup_lint_toggle(lint, M.lint)
 
     vim.api.nvim_create_autocmd(opts.events, {
       group = vim.api.nvim_create_augroup("nvim-lint", { clear = true }),

@@ -1,10 +1,37 @@
-M = {}
+local M = {}
 
 M.augroup = vim.api.nvim_create_augroup("LspFormat", { clear = true })
 
-M.autoformat = false
+M.autoformat = true
 
-local conform_present, conform = pcall(require, "conform")
+local utils = require "utils"
+local conform
+
+local function get_conform()
+  if conform then
+    return conform
+  end
+
+  local ok, mod = pcall(require, "conform")
+  if ok then
+    conform = mod
+    return conform
+  end
+
+  return nil
+end
+
+function M.setup_command()
+  if vim.fn.exists ":LspFormatToggle" == 2 then
+    return
+  end
+
+  vim.api.nvim_create_user_command("LspFormatToggle", function()
+    M.toggle()
+  end, {
+    desc = "Toggle format on save",
+  })
+end
 
 -- toggle auto format on save file
 function M.toggle()
@@ -17,18 +44,22 @@ function M.toggle()
 end
 
 function M.setup(client, bufnr)
-  if conform_present then
-    M.autoformat = true
-  elseif client.server_capabilities.documentFormattingProvider then
-    M.autoformat = true
+  M.setup_command()
+
+  local has_conform = get_conform() ~= nil
+  -- SQL format-on-save is registered by conform.nvim because SQL has no LSP attach here.
+  if has_conform and vim.bo[bufnr].filetype == "sql" then
+    return
+  end
+
+  if not has_conform and not client.server_capabilities.documentFormattingProvider then
+    return
   end
 
   if not M.autoformat then
     return
   end
 
-  -- register LspFormatToggle command can format manual
-  vim.cmd "command! LspFormatToggle lua require('config.lsp.format').toggle()"
   -- set up auto format on save
   vim.api.nvim_clear_autocmds {
     group = M.augroup,
@@ -49,8 +80,15 @@ function M.buf_format(bufnr, timeout)
   if timeout == "" or timeout == nil then
     timeout = 3000
   end
-  if conform_present then
-    conform.format()
+  local conform_client = get_conform()
+  if conform_client then
+    conform_client.format {
+      timeout_ms = timeout,
+      bufnr = bufnr or vim.api.nvim_get_current_buf(),
+      async = false,
+      quiet = false,
+      lsp_format = "fallback",
+    }
     return
   end
   -- lsp format

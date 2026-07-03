@@ -1,5 +1,8 @@
 return {
   "stevearc/conform.nvim",
+  init = function()
+    require("config.lsp.format").setup_command()
+  end,
   opts = {
     default_format_opts = {
       timeout_ms = 3000,
@@ -7,6 +10,7 @@ return {
       quiet = false, -- not recommended to change
       lsp_format = "fallback", -- not recommended to change
     },
+    format_on_save = require("config.sqlfluff").format_on_save,
     formatters_by_ft = {
       lua = { "stylua" },
       sh = { "shfmt", "shellcheck" },
@@ -43,9 +47,10 @@ return {
       sqlfluff = {
         require_cwd = true,
         cwd = function(self, ctx)
-          return require("conform.util").root_file { ".sqlfluff", "pyproject.toml", ".git" }(self, ctx)
+          return require("config.sqlfluff").cwd(ctx.filename)
         end,
-        args = { "format", "--dialect=ansi", "-" },
+        -- Pass stdin with the real filename so SQLFluff can discover per-project config.
+        args = require("config.sqlfluff").format_args,
       },
       cmake_format = {
         prepend_args = { "--tab-size", "4" },
