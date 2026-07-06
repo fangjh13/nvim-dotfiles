@@ -10,7 +10,7 @@ return {
       quiet = false, -- not recommended to change
       lsp_format = "fallback", -- not recommended to change
     },
-    format_on_save = require("config.sqlfluff").format_on_save,
+    format_on_save = require("config.lsp.format").format_on_save,
     formatters_by_ft = {
       lua = { "stylua" },
       sh = { "shfmt", "shellcheck" },

@@ -38,26 +38,6 @@ function M.setup_lint_toggle(lint, lint_callback)
   })
 end
 
--- I am not using LSP for SQL files, so Conform registers SQL format-on-save directly.
--- Toggle it with `:LspFormatToggle`; other filetypes keep the LSP attach formatting path.
-function M.format_on_save(bufnr)
-  if vim.bo[bufnr].filetype ~= "sql" then
-    return nil
-  end
-
-  if not require("config.lsp.format").autoformat then
-    return nil
-  end
-
-  return {
-    bufnr = bufnr,
-    timeout_ms = 3000,
-    async = false,
-    quiet = false,
-    lsp_format = "fallback",
-  }
-end
-
 local function start_path(filename)
   if filename and filename ~= "" then
     return vim.fs.dirname(filename)

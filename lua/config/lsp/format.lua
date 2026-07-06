@@ -43,16 +43,33 @@ function M.toggle()
   end
 end
 
+function M.format_opts(bufnr, timeout)
+  return {
+    timeout_ms = timeout or 3000,
+    bufnr = bufnr or vim.api.nvim_get_current_buf(),
+    async = false,
+    quiet = false,
+    lsp_format = "fallback",
+  }
+end
+
+function M.format_on_save(bufnr)
+  if not M.autoformat then
+    return nil
+  end
+
+  return M.format_opts(bufnr)
+end
+
 function M.setup(client, bufnr)
   M.setup_command()
 
-  local has_conform = get_conform() ~= nil
-  -- SQL format-on-save is registered by conform.nvim because SQL has no LSP attach here.
-  if has_conform and vim.bo[bufnr].filetype == "sql" then
+  -- Conform owns format-on-save when available, including buffers without LSP.
+  if get_conform() then
     return
   end
 
-  if not has_conform and not client.server_capabilities.documentFormattingProvider then
+  if not client.server_capabilities.documentFormattingProvider then
     return
   end
 
@@ -82,13 +99,7 @@ function M.buf_format(bufnr, timeout)
   end
   local conform_client = get_conform()
   if conform_client then
-    conform_client.format {
-      timeout_ms = timeout,
-      bufnr = bufnr or vim.api.nvim_get_current_buf(),
-      async = false,
-      quiet = false,
-      lsp_format = "fallback",
-    }
+    conform_client.format(M.format_opts(bufnr, timeout))
     return
   end
   -- lsp format
