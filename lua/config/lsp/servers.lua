@@ -28,6 +28,13 @@ local servers = {
     before_init = function(_, new_config)
       new_config.settings.json.schemas = new_config.settings.json.schemas or {}
       vim.list_extend(new_config.settings.json.schemas, require("schemastore").json.schemas())
+      -- Add support for JSONC files (JSON with comments)
+      table.insert(new_config.settings.json.schemas, 1, {
+        fileMatch = { "*.jsonc" },
+        schema = {
+          allowTrailingCommas = true,
+        },
+      })
     end,
     setup = {
       commands = {
