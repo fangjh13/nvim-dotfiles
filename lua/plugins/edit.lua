@@ -91,6 +91,24 @@ return {
     cmd = "Copilot",
     event = "InsertEnter",
     opts = {
+      filetypes = {
+        ["*"] = true,
+      },
+      should_attach = function(bufnr, bufname)
+        -- Reserve the default buffer checks of copilot.lua
+        if not vim.bo[bufnr].buflisted or vim.bo[bufnr].buftype ~= "" then
+          return false
+        end
+
+        local filename = vim.fs.basename(bufname)
+
+        -- exclude .env, .envrc, .env.local, .env.production, etc.
+        if filename == ".env" or filename == ".envrc" or vim.startswith(filename, ".env.") then
+          return false
+        end
+
+        return true
+      end,
       panel = {
         enabled = false,
       },
