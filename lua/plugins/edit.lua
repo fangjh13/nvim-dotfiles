@@ -95,6 +95,31 @@ return {
         ["*"] = true,
       },
       should_attach = function(bufnr, bufname)
+        -- Define sensitive file names and patterns to avoid attaching Copilot to them
+        local sensitive_names = {
+          [".env"] = true,
+          [".envrc"] = true,
+          [".npmrc"] = true,
+          [".pypirc"] = true,
+          [".netrc"] = true,
+          [".git-credentials"] = true,
+          [".vault-token"] = true,
+          ["id_rsa"] = true,
+          ["id_ed25519"] = true,
+          ["terraform.tfstate"] = true,
+          ["credentials.tfrc.json"] = true,
+        }
+        local sensitive_patterns = {
+          "^%.env%.",
+          "^secrets?%.",
+          "^credentials?%.",
+          "%.key$",
+          "%.pem$",
+          "%.p12$",
+          "%.pfx$",
+          "%.tfstate%.",
+        }
+
         -- Reserve the default buffer checks of copilot.lua
         if not vim.bo[bufnr].buflisted or vim.bo[bufnr].buftype ~= "" then
           return false
@@ -102,9 +127,14 @@ return {
 
         local filename = vim.fs.basename(bufname)
 
-        -- exclude .env, .envrc, .env.local, .env.production, etc.
-        if filename == ".env" or filename == ".envrc" or vim.startswith(filename, ".env.") then
+        if sensitive_names[filename] then
           return false
+        end
+
+        for _, pattern in ipairs(sensitive_patterns) do
+          if filename:match(pattern) then
+            return false
+          end
         end
 
         return true
