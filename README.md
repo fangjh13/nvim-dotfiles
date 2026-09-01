@@ -58,6 +58,8 @@ NOTE: nixd need manual install
 
 NOTE: clangd need manual install in aarch64 platform, mason not support it yet.
 
+For details, see [C/C++ LSP Setup](./docs/cpp.md)
+
 ### Bash
 
 - [bashls](https://github.com/bash-lsp/bash-language-server)
