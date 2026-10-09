@@ -41,6 +41,8 @@ The following programming languages that I use are mainly supported and can be a
 - [ruff](https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md#ruff)
 - [venv-selector](https://github.com/linux-cultist/venv-selector.nvim) virtual environment selector
 
+For setup, default behavior, and project-specific settings, see [Python Project Setup](./docs/python.md).
+
 ### Nix
 
 - [nixd](https://github.com/nix-community/nixd)
